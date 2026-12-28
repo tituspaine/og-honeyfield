@@ -64,9 +64,9 @@ main{padding:5px 10px 8px}header{padding:0 0 7px}.layout{gap:8px}h1{font-size:25
 #tools button{padding:2px 0 5px;font-size:11px}.jar{padding:4px}.jar strong{font-size:14px}.jar canvas{width:28px}
 #counts{margin:0 0 6px;font-size:13px}#note{margin:6px 0 1px;font-size:12px;min-height:2.9em}.actions button{min-height:42px}#footer{display:none}
 }
-@media(min-width:600px) and (orientation:landscape) and (max-height:570px){
+@media(min-width:540px) and (orientation:landscape) and (max-height:570px){
 main{padding:5px 12px;max-width:890px}header{padding:0 0 6px;margin:0}h1{font-size:25px}
-.layout{grid-template-columns:1fr minmax(297px,1fr);gap:6px 18px}#land{max-width:calc(100dvh - 61px)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,1fr);gap:6px 12px}#land{width:100%;min-width:0;max-width:calc(100dvh - 61px)}
 button.icon{width:36px;min-height:36px}.order h2{font-size:21px;margin:0 0 5px}#footer{display:none}#tools canvas{width:30px}.actions button{min-height:40px}
 .jar{padding:4px}.jar canvas{width:25px}.jar strong{font-size:13px}#counts{margin-bottom:5px}#note{font-size:12px;margin:6px 0 2px;min-height:2.85em}
 #tools button{padding:3px;font-size:11px}
