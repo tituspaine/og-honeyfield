@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fcf4df">
+<title>Honeyfield · OG Games</title>
+<style>
+:root{--bg:#fff9eb;--ink:#254336;--line:#dfd7bc;--gold:#ffbe40;--soft:#f4ecd6;--muted:#64705c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 system-ui,sans-serif;overscroll-behavior:none}
+button{font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation;color:inherit;background:var(--soft);border:1px solid var(--line);border-radius:14px;min-height:42px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:active:not(:disabled){transform:translateY(2px)}button:disabled{opacity:.42;cursor:default}
+button:focus-visible,canvas:focus-visible{outline:3px solid #349b83;outline-offset:2px}
+button:hover:not(:disabled){border-color:var(--ink)}
+h1,h2,h3,p{margin:0}h1,h2{font-family:Georgia,serif;line-height:1.08;letter-spacing:-.04em}
+header,.row,.actions,nav,#counts,.meters{display:flex;align-items:center;gap:8px}
+header{justify-content:space-between;padding:10px 0 15px}
+h1{display:flex;align-items:center;font-size:clamp(27px,4.2vw,42px);font-style:italic;gap:5px}
+h1 svg{width:1.1em;height:1.1em;transform:rotate(-13deg)}
+nav{gap:5px}button.icon{width:41px;min-height:41px;padding:0;border-radius:50%;background:transparent;border-color:#ddd5bf}
+svg{display:block;width:20px;height:20px;flex-shrink:0}
+main{width:min(100%,1050px);margin:auto;padding:max(7px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));user-select:none;-webkit-user-select:none}
+.layout{display:grid;grid-template-columns:minmax(0,1.37fr) minmax(318px,1fr);align-items:center;gap:22px 5%}
+#land{display:block;grid-row:1/3;width:100%;aspect-ratio:1.01;touch-action:none;border-radius:27px;cursor:pointer;background:#b4dcce;box-shadow:0 3px 0 #78542536;justify-self:center}
+.order{align-self:end}.panel{align-self:start}
+.kicker,#stamp{font-size:11px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:#957022}
+#stamp{letter-spacing:.03em;color:var(--muted)}.row{justify-content:space-between}.order h2{font-size:clamp(25px,3vw,36px);margin:5px 0 14px}
+.meters{gap:7px}.jar{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-items:center;padding:7px;background:white;border:1px solid var(--line);border-radius:13px;flex:1;position:relative;overflow:hidden;line-height:1.13;font-variant-numeric:tabular-nums}
+.jar canvas{grid-row:1/3;width:clamp(29px,8vw,40px);margin-right:3px}
+.jar strong{font-size:17px}.jar small{font-size:12px;color:var(--muted);font-weight:700}
+.jar.done{background:#def0ce;border-color:#a8c697}.jar i{position:absolute;bottom:0;height:4px;left:0;background:#6f984d;border-radius:0 3px 3px 0}
+#counts{margin-bottom:10px;justify-content:space-between;font-size:14px;font-weight:700}
+#turns{display:flex;align-items:center;gap:5px}
+.pip{width:13px;height:13px;background:#f7ad26;clip-path:polygon(50% 0,96% 25%,96% 75%,50% 100%,4% 75%,4% 25%)}.pip.off{background:#dfd8c2}
+#tools{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#tools button{position:relative;font-size:13px;display:flex;flex-direction:column;gap:1px;padding:4px 0 7px;min-width:0}
+#tools canvas{display:block;width:49px}
+#tools button[aria-pressed=true]{background:#ffedb9;border-color:#c98616;box-shadow:inset 0 0 0 1.5px #da991e}
+#tools button[aria-pressed=true]:after{content:"";position:absolute;top:7px;right:7px;background:#bc7717;width:6px;height:6px;border-radius:50%}
+#note{font-size:14px;line-height:1.38;min-height:3.1em;margin:14px 0 2px;color:#536447}
+.actions{gap:7px}.actions button{min-height:51px}
+.accent{background:var(--ink);border-color:var(--ink);color:white;flex:1}.accent:hover:not(:disabled){background:#365c49}
+.accent svg{color:#ffd261}
+#undo,#hint{padding:0 11px}
+#footer{margin-top:13px;text-align:center;color:var(--muted);font-size:13px}
+#notice{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:95%;background:var(--ink);color:white;font-size:14px;padding:12px 16px;border-radius:12px;pointer-events:none}
+dialog{color:var(--ink);border:0;background:var(--bg);border-radius:23px;padding:24px;width:min(390px,94%);max-height:91dvh;box-shadow:0 18px 60px #1d211855}
+dialog::backdrop{background:#15271bd1;backdrop-filter:blur(5px)}
+dialog .row{margin-bottom:16px}dialog h2{font-size:28px}dialog p{line-height:1.52;color:#546249;margin:10px 0}
+dialog .accent{width:100%;margin-top:12px}dialog .secondary{width:100%;margin-top:8px}dialog #medal{font:italic bold 34px Georgia,serif;text-align:center;color:#a66e08;margin-bottom:18px}
+#orders{display:grid;grid-template-columns:1fr 1fr;gap:6px}#orders button{display:flex;justify-content:flex-start;text-align:left;min-height:48px;font-size:13px;padding:7px 8px}#orders span{min-width:15px;color:#966009}#orders [aria-pressed=true]{background:#ffedbc}
+@media(min-width:761px){main{padding-top:clamp(8px,5vh,52px)}header{margin-bottom:12px}#land{max-width:78vh}}
+@media(max-width:760px) and (orientation:portrait),(max-width:599px){
+main{max-width:540px}header{padding:6px 0 13px}.layout{display:flex;flex-direction:column;gap:12px}.order,.panel{width:100%}
+#land{width:min(100%,calc(100svh - 410px));min-width:min(300px,100%);border-radius:20px}
+.order h2{font-size:25px;margin:3px 0 10px}#note{margin:10px 0 5px;font-size:13px;min-height:2.85em}
+.jar strong{font-size:15px}.jar small{font-size:11px}.jar{padding:7px 4px}#tools canvas{width:43px}
+#tools button{font-size:12px}#footer{font-size:12px;margin-top:9px}
+}
+@media(max-height:755px) and (max-width:599px){
+main{padding:5px 10px 8px}header{padding:0 0 7px}.layout{gap:8px}h1{font-size:25px}button.icon{width:35px;min-height:35px}
+#land{width:min(100%,calc(100svh - 320px));min-width:240px}#tools canvas{width:31px}.order h2{font-size:21px;margin:0 0 6px}
+#tools button{padding:2px 0 5px;font-size:11px}.jar{padding:4px}.jar strong{font-size:14px}.jar canvas{width:28px}
+#counts{margin:0 0 6px;font-size:13px}#note{margin:6px 0 1px;font-size:12px;min-height:2.9em}.actions button{min-height:42px}#footer{display:none}
+}
+@media(min-width:600px) and (orientation:landscape) and (max-height:570px){
+main{padding:5px 12px;max-width:890px}header{padding:0 0 6px;margin:0}h1{font-size:25px}
+.layout{grid-template-columns:1fr minmax(297px,1fr);gap:6px 18px}#land{max-width:calc(100dvh - 61px)}
+button.icon{width:36px;min-height:36px}.order h2{font-size:21px;margin:0 0 5px}#footer{display:none}#tools canvas{width:30px}.actions button{min-height:40px}
+.jar{padding:4px}.jar canvas{width:25px}.jar strong{font-size:13px}#counts{margin-bottom:5px}#note{font-size:12px;margin:6px 0 2px;min-height:2.85em}
+#tools button{padding:3px;font-size:11px}
+}
+</style>
+<link rel="manifest" href="/app.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="description" content="Plant a flower garden, place hives and fill twelve honey orders over four seasons. Can you earn every gold stamp?">
+<link rel="author" href="https://og-honeyfield.tituspainework.workers.dev/source/">
+<script src="/install.js" defer></script>
+</head>
+<body>
+<main>
+<header>
+<h1><svg viewBox="0 0 50 50" fill="#fff" stroke="#254336" stroke-width="3"><ellipse cx="29" cy="14" rx="7" ry="12"/><ellipse cx="16" cy="16" rx="7" ry="12" transform="rotate(-25 16 16)"/><ellipse cx="23" cy="29" rx="19" ry="13" fill="#ffc640"/><path d="M14 17v23m9-23v25" stroke-width="5"/><circle cx="34" cy="28" r="1.7" fill="#254336"/><path d="m33 17 7-8m-2 11 8-4" stroke-linecap="round"/></svg>Honeyfield</h1>
+<nav><button id="sound" class="icon" aria-label="Sound effects"></button><button id="help" class="icon" aria-label="How to play"></button><button id="menu" class="icon" aria-label="Orders and restart"></button></nav>
+</header>
+<div class="layout">
+<section class="order">
+<div class="row"><div class="kicker" id="season"></div><div id="stamp"></div></div>
+<h2 id="contract"></h2>
+<div class="meters" id="meters" aria-live="polite"></div>
+</section>
+<canvas id="land" width="1050" height="1040" tabindex="0" aria-label="Flower beds. Use arrows to move, Enter to plant, 1 to 4 to pick a tool, Space to harvest."></canvas>
+<section class="panel">
+<div id="counts"><span id="day"></span><div id="turns"></div></div>
+<div id="tools"></div>
+<p id="note" aria-live="polite"></p>
+<div class="actions"><button id="undo" aria-label="Undo"></button><button id="hint" aria-label="Hint"></button><button id="go" class="accent"></button></div>
+<div id="footer">Each bloom serves every hive touching it, even diagonally.</div>
+</section>
+</div>
+</main>
+<dialog id="pop" aria-labelledby="headline"><div class="row"><h2 id="headline"></h2><button id="exit" class="icon" aria-label="Close"></button></div><div id="body"></div></dialog>
+<div id="notice" role="status" hidden></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const canvas=$('land'), art=canvas.getContext('2d'), panel=$('pop');
+const symbols={
+ sound:'M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6m3-10q7 7 0 14',
+ muted:'M3 9h4l5-4v14l-5-4H3z M16 9l6 6m0-6-6 6',
+ menu:'M4 6h16M4 12h16M4 18h16',
+ help:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M9 9a3 3 0 1 1 5 2q-2 1-2 3m0 3v.1',
+ undo:'M4 10h11a6 6 0 0 1 0 12h-2 M10 4l-6 6 6 6',
+ hint:'M9 18h6m-5 3h4M9 15c0-3-4-3-4-8a7 7 0 0 1 14 0c0 5-4 5-4 8Z',
+ exit:'M6 6l12 12M6 18 18 6',
+ go:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 8v4l3 2'
+};
+const icon=k=>'<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="'+symbols[k]+'"/></svg>';
+for(const id of ['menu','help','undo','hint','exit'])$(id).innerHTML=icon(id);
+const names={D:'Daisy',L:'Lavender',P:'Poppy',B:'Hive',X:'Stone'};
+const tools='DLPB', seasons=['Spring','Summer','Autumn','Winter'];
+// Title, established meadow, spare hives, order, one efficient planting plan.
+// Every pair of placements is followed by a harvest. A dash leaves a plot unused.
+const orders=[
+ ['Little bakery','B12 X1 X19',0,[3,2,0],'D7 L11'],
+ ['The tea cart','D5 L7 D17 L15 X12 X21',1,[5,5,0],'B11 L16 D6'],
+ ['Three sisters','B6 X2 X12 X22 X4',0,[5,3,2],'D1 L5 P10 D11'],
+ ['The picnic','D6 P8 D16 P18 L12 X0 X24',2,[6,6,6],'B7 B17'],
+ ['Seaside inn','B11 L6 L16 X12 P9 P19 X3 X22',1,[7,8,6],'D7 B13 D17 L18'],
+ ['Sunflower fair','D7 P11 L13 X8 X16 L21 P3 D19',2,[5,10,9],'B12 B17 P6 L22 D18 P23'],
+ ['Apple harvest','B8 B16 X12 X6 X18 D2 L22 P4',0,[5,5,10],'P7 P17 L11 D13 P21'],
+ ['Harvest supper','P1 P2 L11 D7 X12 X4 L17 D22 X5',2,[8,7,6],'B6 B16 D10 L15 P21'],
+ ['Bonfire night','D1 P3 L21 P23 X12 X2 X22 D10 L14',3,[8,9,6],'B6 B18 B8 L7 D13 P17'],
+ ['Snowdrop lane','B7 P11 X12 X8 X16 L17 D3 X20',1,[6,7,5],'B13 L6 D18 P9 L14 D1'],
+ ['The winter ball','D2 L10 P14 D22 X12 X6 X18 P7 L17',3,[4,10,14],'B11 B13 B8 D16 L3 P15'],
+ ['Midnight market','P6 L8 D16 L18 X7 X17 X0 X24 D10 P14',3,[10,11,9],'B11 B13 B12 D15 P9 L19']
+].map(([name,base,hives,need,plan])=>({name,base:base.split(' '),hives,need,plan:plan.split(' ')}));
+const around=(a,b)=>a!==b&&Math.abs(a%5-b%5)<=1&&Math.abs(Math.floor(a/5)-Math.floor(b/5))<=1;
+function yieldOf(board){
+ const jars=[0,0,0];
+ board.forEach((s,i)=>{if(s==='B')board.forEach((flower,k)=>{
+  const ix=tools.indexOf(flower);
+  if(flower&&ix>=0&&ix<3&&around(i,k))jars[ix]++;
+ })});
+ return jars;
+}
+function initial(o){
+ const board=Array(25).fill('');
+ for(const m of o.base)board[Number(m.slice(1))]=m[0];
+ return {board,hives:o.hives,honey:[0,0,0],day:1,moves:0,spent:0,finished:false,won:false};
+}
+function advance(o,s,m){
+ if(s.finished)return false;
+ if(m==='*'){
+  const more=yieldOf(s.board);s.honey=s.honey.map((v,i)=>v+more[i]);
+  s.won=s.honey.every((v,i)=>v>=o.need[i]);
+  s.finished=s.won||s.day===3;
+  if(!s.finished){s.day++;s.moves=0}
+  return true;
+ }
+ if(typeof m!=='string'||!/^[DLPB]\d{1,2}$/.test(m))return false;
+ const i=Number(m.slice(1)),kind=m[0];
+ if(i>24||s.board[i]||s.moves>=2||kind==='B'&&!s.hives)return false;
+ s.board[i]=kind;if(kind==='B')s.hives--;s.moves++;s.spent++;
+ return true;
+}
+
+
+// Store the build log, so a harvest can be undone as easily as a single seed.
+const saveKey='og.honeyfield.2';
+let saved={};
+try{saved=JSON.parse(localStorage.getItem(saveKey))||{}}catch{}
+let id=Number.isInteger(saved.id)&&orders[saved.id]?saved.id:0;
+const medals=orders.map((_,i)=>[1,2].includes(saved.medals?.[i])?saved.medals[i]:0);
+let o=orders[id], state=initial(o), log=[], tool=o.hives?'B':'D', focus=-1, guide=-1;
+let sound=saved.sound!==false, context, timer, motion= !matchMedia('(prefers-reduced-motion: reduce)').matches;
+function save(){
+ try{localStorage.setItem(saveKey,JSON.stringify({id,medals,log,sound}))}catch{}
+}
+function pop(hz=320){
+ if(!sound)return;
+ try{
+  context ||= new AudioContext();
+  if(context.state==='suspended')context.resume();
+  let osc=context.createOscillator(),gain=context.createGain(),t=context.currentTime;
+  osc.frequency.setValueAtTime(hz,t);
+  osc.frequency.exponentialRampToValueAtTime(1.4*hz,t+.08);
+  gain.gain.setValueAtTime(.045,t);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+.16);
+  osc.connect(gain).connect(context.destination);osc.start();osc.stop(t+.17);
+ }catch{}
+}
+function tip(msg){
+ $('notice').textContent=msg;$('notice').hidden=false;clearTimeout(timer);
+ timer=setTimeout(()=>$('notice').hidden=true,1800);
+}
+function replay(events){
+ state=initial(o);log=[];
+ for(const m of events){if(!advance(o,state,m))break;log.push(m)}
+ if(!state.hives&&tool==='B')tool='D';
+}
+if(Array.isArray(saved.log))replay(saved.log.slice(0,9));
+
+// Cache the painted scenery. Bees and drifting seeds use a separate pass.
+const scene=document.createElement('canvas');
+scene.width=1050;scene.height=1040;
+const paint=scene.getContext('2d');
+let c=paint;
+const TAU=Math.PI*2, X=i=>88.5+i%5*87,Y=i=>130+Math.floor(i/5)*80;
+function oval(x,y,w,h,color,angle=0){
+ c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,angle,0,TAU);c.fill();
+}
+function box(x,y,w,h,r,color){
+ c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();
+}
+function path(points,color,weight){
+ c.beginPath();for(let a=0;a<points.length;a+=2)c.lineTo(points[a],points[a+1]);
+ if(weight){c.lineWidth=weight;c.lineCap='round';c.lineJoin='round';c.strokeStyle=color;c.stroke()}
+ else{c.fillStyle=color;c.fill()}
+}
+function shade(y,h,start,end){
+ const gradient=c.createLinearGradient(0,y,0,y+h);
+ gradient.addColorStop(0,start);gradient.addColorStop(1,end);return gradient;
+}
+function bee(x,y,dir){
+ c.save();c.translate(x,y);c.scale(dir,1);
+ oval(-3,-4,3,5,'#ffffffdb',-.7);oval(1,-4,3,5,'#fff',.45);
+ oval(0,0,7.4,5.4,'#412a18');oval(-1,0,5.3,4.5,'#ffca31');
+ path([-2,-4,-2,4],'#392919',2.5);oval(5,-1,1,1,'#fff');c.restore();
+}
+function bloom(x,y,k,s=1){
+ c.save();c.translate(x,y);c.scale(s,s);
+ if(k==='L'){
+  for(let j=0;j<5;j++){
+   oval(-3,-3*j,4,4,'#6643a4',-.4);oval(3,-3*j-2,4,4,'#9465d5',.6);
+   oval(1,-3*j-4,3,3,'#cfa9fe');
+  }
+ }else{
+  c.rotate(.22+x);
+  for(let j=0;j<(k==='D'?8:5);j++){
+   c.rotate(TAU/(k==='D'?8:5));oval(0,7, k==='D'?3.9:8,8,k==='D'?'#fffdf3':'#e43727');
+   oval(-.4,8,k==='D'?3.3:6,6,k==='D'?'white':'#ff6240');
+  }
+  oval(0,0,5.7,5.7,k==='D'?'#e69517':'#772928');
+  oval(-1,-1,4,4,k==='D'?'#ffcf42':'#4e241f');
+ }
+ c.restore();
+}
+function piece(k,x,y,scale=1){
+ c.save();c.translate(x,y);c.scale(scale,scale);
+ oval(0,23,30,8,'#5a39175c');
+ if(k==='X'){
+  path([-28,12,-22,-7,-5,-18,14,-15,26,3,27,18,12,23,-23,20],'#606767');
+  path([-28,12,-22,-7,-5,-18,9,-1,0,18,-21,19],'#92958a');
+  path([-22,-7,-5,-18,14,-15,9,-1],'#c0c4b2');oval(14,18,14,6,'#6a943a');
+ }else if(k==='B'){
+  for(let a of [-21,14])box(a,11,7,16,2,'#774128');
+  for(let j=0;j<3;j++){
+   const t=6-j*13;
+   box(-24,t,48,14,2,'#b36320');box(-24,t,40,12,2,'#fba325');box(-24,t,40,4,2,'#ffda62');
+   box(-9,t+5,11,3,1.5,j?'#ae5e19':'#492e19');
+  }
+  box(-28,17,56,5,2,'#fdda7e');box(-28,-24,56,10,2,'#a33f1b');
+  path([-30,-19,-17,-32,13,-32,30,-19],'#faf0c5');box(-30,-20,60,4,2,'#fff9e7');
+  bee(23,-23,1);
+ }else{
+  for(let j=-2;j<=2;j++){
+   const a=j*11,b=-19+j*j*4;
+   path([0,21,a,b],'#35632c',3.6);
+   oval(a,14+Math.abs(j),7,14,j%2?'#558f2a':'#78ae39',j*.63);
+  }
+  for(const [a,b,z] of [[-18,0,.9],[2,-14,1.04],[19,2,.8],[-4,9,.75]]){
+   bloom(a,b,k,z);
+  }
+ }
+ c.restore();
+}
+let season, flights=[];
+function render(){
+ c=paint;c.setTransform(2,0,0,2,0,0);
+ season=Math.floor(id/3);
+ const field=['#a8c85d','#9ac454','#eab955','#d4e5d9'][season],
+ hedge=['#4d923d','#417f44','#b76b25','#719e88'][season],
+ light=['#94bf43','#80b943','#ec9132','#a7d1c5'][season];
+ let seed=93+id*5;
+ const random=()=>((seed=seed*16807%2147483647)/2147483647);
+ box(0,0,525,520,0,shade(0,69,'#88d5e2','#fff5c4'));
+ let sun=320+54*(state.day-1);
+ oval(sun,24,28,28,'#fffad13e');oval(sun,24,18,18,'#fff6ae');
+ for(let x of [140,245,459]){
+  oval(x,27,26,6,'#fff9e9');oval(x-4,22,11,9,'#fff9e9');
+ }
+ oval(120,89,238,53,'#86b495');oval(430,113,261,72,'#70a378');
+ for(let j=0;j<22;j++){
+  let x=j*28+random()*10;
+  oval(x,71,13,15+random()*13,hedge);
+ }
+ box(0,68,525,455,0,shade(68,465,field,light));
+ // Little farmhouse and fence behind the beds.
+ box(74,39,69,34,1,'#ad4b32');box(105,40,38,33,1,'#e76544');
+ path([103,41,124,19,144,41],'#e76544');path([67,43,87,19,124,19,103,43],'#674439');
+ path([102,43,124,19,146,43],'#ffecbe',4);
+ box(114,50,20,23,2,'#833d31');path([115,52,133,71,115,71,133,52],'#ffecbe',2);
+ oval(124,37,5,5,'#fff1bf');oval(124,37,3,3,'#684339');
+ for(let j=0;j<650;j++){
+  let x=random()*525,y=74+random()*446;
+  oval(x,y,1.3+random()*2,1.1+random()*3,j%6?'#32582e2e':'#fffbcdba',random()*2-1);
+ }
+ for(let y of [73,81])box(5,y,515,4,2,'#ffeeb3');
+ for(let j=0;j<15;j++)box(11+j*36,65,6,23,3,'#fff7d6');
+ for(let [x,y] of [[22,93],[491,86],[12,250],[518,307],[7,480],[514,498]]){
+  oval(x,y,28,7,'#30532a33');box(x-4,y-46,8,46,3,'#8c5023');
+  for(let j=0;j<7;j++){
+   const a=x+Math.sin(j)*20,b=y-40+Math.cos(j)*19;
+   oval(a,b,21,21,hedge);oval(a-3,b-8,18,15,light);
+   oval(a-6,b-10,3,3,season===3?'white':'#fbda5e');
+  }
+ }
+ for(let i=0;i<23;i++)bloom(i%2?16+random()*16:490+random()*25,110+random()*380,i%3?'D':'P',random()*.28+.18);
+ for(let i=0;i<25;i++){
+  const x=X(i),y=Y(i),s=state.board[i];
+  const linked=state.board.some((k,j)=>around(i,j)&&(tool==='B'?k&&k!=='B'&&k!=='X':k==='B'));
+  let glowing=!s&&linked&&state.moves<2;
+  box(x-42,y-37,84,76,15,glowing?'#fff098':'#6e4828aa');
+  box(x-39,y-34,78,69,13,shade(y-35,70,glowing?'#bc7c42':'#a96537',glowing?'#edb976':'#dd9c5e'));
+  for(let j=0;j<3;j++){
+   let b=y-20+j*20;
+   box(x-27,b,54,6,3,'#89512d42');box(x-24,b+6,49,2,1,'#ffe49852');
+   oval(x-23+random()*48,b,3,2,'#603e263b');
+  }
+  if(s)piece(s,x,y);
+  if(i===focus||i===guide){
+   c.strokeStyle=i===guide?'#fff':'#263e32';c.lineWidth=4;
+   c.beginPath();c.roundRect(x-38,y-33,76,67,13);c.stroke();
+   if(!s){c.globalAlpha=.67;piece(tool,x,y,.83);c.globalAlpha=1}
+  }
+ }
+ flights=[];
+ state.board.forEach((s,i)=>{
+  if(s==='B'){
+   let flowers=state.board.map((k,j)=>k&&'DLP'.includes(k)&&around(i,j)?j:-1).filter(j=>j>=0);
+   if(!flowers.length)flowers=[i];
+   flowers.slice(0,4).forEach(j=>flights.push([i,j]));
+  }
+ });
+ frame(performance.now(),true);
+}
+let lastFrame=0;
+function frame(ms,single=false){
+ if(!single&&motion)requestAnimationFrame(frame);
+ if(!single&&(panel.open||ms-lastFrame<32))return;
+ lastFrame=ms;
+ c=art;c.setTransform(1,0,0,1,0,0);c.drawImage(scene,0,0);c.scale(2,2);
+ for(const [i,j] of flights){
+  const t=ms*.002+i+j*1.83,a=.5+.5*Math.sin(t);
+  bee(X(i)*(1-a)+X(j)*a+17*Math.cos(1.8*t),Y(i)*(1-a)+Y(j)*a-16+12*Math.sin(t*2.4),Math.cos(t)>0?1:-1);
+ }
+ for(let j=0;j<23;j++){
+  oval((ms*.009+j*87)%525,(ms*.015+j*53)%520,2,2,season===3?'#ffffffbc':'#fff7ac8c');
+ }
+}
+if(motion)requestAnimationFrame(frame);
+
+for(const k of tools){
+ const button=document.createElement('button');
+ button.id='tool'+k;button.innerHTML='<canvas width="120" height="120"></canvas><span></span>';
+ button.onclick=()=>choose(k);$('tools').append(button);
+ c=button.firstChild.getContext('2d');c.scale(1.8,1.8);piece(k,33,34,.92);
+ if(k==='B')continue;
+ let meter=document.createElement('div');
+ meter.id='jar'+k;meter.className='jar';
+ meter.innerHTML='<canvas width="92" height="110"></canvas><strong></strong><small></small><i></i>';
+ $('meters').append(meter);
+ c=meter.firstChild.getContext('2d');c.scale(2,2);
+ box(7,9,33,41,8,'#9e581b');box(9,10,29,37,7,shade(12,35,'#ffce4e','#ea7b0e'));
+ box(6,6,35,8,3,{D:'#658043',L:'#9056b1',P:'#d7372c'}[k]);
+ box(12,16,3,16,2,'#fff0a1');oval(24,31,14,13,'#fff5d7');
+ bloom(24,k==='L'?39:31,k,.8);
+}
+function update(){
+ const more=yieldOf(state.board), left=2-state.moves;
+ $('sound').innerHTML=icon(sound?'sound':'muted');$('sound').setAttribute('aria-pressed',sound);
+ $('season').textContent=seasons[Math.floor(id/3)]+'  /  Order '+(id+1)+' of 12';
+ $('stamp').textContent='★ Gold in '+o.plan.length+' moves';
+ $('contract').textContent=o.name;
+ $('day').textContent='Day '+state.day+' of 3';
+ $('turns').innerHTML=left+(left===1?' move ':' moves ')+'<span class="pip"></span>'.repeat(left)+'<span class="pip off"></span>'.repeat(2-left);
+ $('undo').disabled=!log.length;
+ $('go').innerHTML=icon('go')+(state.finished?'Review order':state.day===3?'Last harvest':'Harvest');
+ [...tools].forEach((k,i)=>{
+  const button=$('tool'+k);
+  button.setAttribute('aria-pressed',k===tool);
+  button.lastChild.textContent=names[k]+(k==='B'?' ×'+state.hives:'');
+  button.disabled=k==='B'&&!state.hives;
+  if(i===3)return;
+  const meter=$('jar'+k),need=o.need[i],amount=state.honey[i],done=amount>=need;
+  meter.classList.toggle('done',done&&!!need);
+  meter.querySelector('strong').textContent=need?amount+'/'+need:'—';
+  meter.querySelector('small').textContent=!need?'Unused':done?'Filled':'+'+more[i]+' daily';
+  meter.querySelector('i').style.width=(need?Math.min(100,amount/need*100):0)+'%';
+  meter.setAttribute('aria-label',names[k]+' honey '+amount+' of '+need+', '+more[i]+' daily');
+ });
+ const ready=more.every((n,k)=>n+state.honey[k]>=o.need[k]);
+ $('note').textContent=state.finished?'Review the order or undo your last harvest.':
+ guide>=0?'Tap the white outline to place a '+names[tool].toLowerCase()+'.':
+ ready?'Harvest now to complete this order.':
+ !left?'Time to harvest. Each bloom gives one jar per neighboring hive.':
+ !id&&!log.length?'Tap a bright plot to plant a daisy, then add lavender near the hive.':
+ !id&&state.day===1&&more[0]&&!more[1]?'Pick lavender and plant beside the hive. Diagonals count.':
+ tool==='B'?'Place a hive beside as many flowers as possible. Diagonals count.':
+ 'Tap a bright plot near a hive. Shared blooms give extra jars.';
+ render();save();
+}
+function choose(k){
+ if(k==='B'&&!state.hives)return tip('No spare hives');
+ tool=k;guide=-1;pop(360);update();
+}
+function act(m){
+ if(state.finished)return result();
+ if(!advance(o,state,m))return tip(state.moves===2?'Harvest before planting again':'Choose empty soil');
+ if(tool==='B'&&!state.hives)tool='D';
+ log.push(m);guide=-1;
+ if(state.won)medals[id]=Math.max(medals[id],state.spent<=o.plan.length?2:1);
+ pop(m==='*'?540:240);
+ update();
+ if(state.finished)result();
+}
+function undo(){
+ if(!log.length)return;
+ guide=-1;pop(190);replay(log.slice(0,-1));update();
+}
+function dialog(title,html,options){
+ $('headline').textContent=title;$('body').innerHTML=html;
+ options.forEach(([label,action],i)=>{
+  let btn=document.createElement('button');
+  btn.className=i?'secondary':'accent';btn.textContent=label;
+  btn.onclick=()=>{panel.close();action()};
+  $('body').append(btn);
+ });
+ if(!panel.open)panel.showModal();
+ $('body').querySelector('.accent')?.focus({preventScroll:true});
+}
+function start(n){
+ id=n;o=orders[n];focus=guide=-1;tool=o.hives?'B':'D';replay([]);update();
+}
+function menu(){
+ dialog('Order book','<p>'+medals.filter(Boolean).length+' delivered · '+medals.filter(v=>v===2).length+' gold stamps</p><div id="orders"></div>',[['Restart this order',()=>start(id)]]);
+ orders.forEach((item,i)=>{
+  let btn=document.createElement('button');
+  btn.disabled=!!i&&!medals[i-1];
+  btn.innerHTML='<span>'+(medals[i]===2?'★':medals[i]?'✓':i+1)+'</span>'+item.name;
+  btn.setAttribute('aria-pressed',i===id);
+  btn.onclick=()=>{panel.close();if(i!==id)start(i)};
+  $('orders').append(btn);
+ });
+}
+function result(){
+ if(!state.won){
+  const missing=o.need.map((v,i)=>v>state.honey[i]?(v-state.honey[i])+' '+names[tools[i]].toLowerCase():'').filter(Boolean);
+  return dialog('One more try?','<p>The order still needs '+missing.join(', ')+'. A flower between two hives makes two jars each day.</p>',[['Undo harvest',undo],['Restart order',()=>start(id)],['Show a winning move',()=>{start(id);hint()}]]);
+ }
+ const last=id===orders.length-1;
+ dialog(last?'A year in bloom':'Order delivered','<div id="medal">'+(state.spent<=o.plan.length?'★ Gold stamp':'✓ Delivered')+'</div><p>'+o.name+' received '+o.need.reduce((a,b)=>a+b)+' jars. You made '+state.spent+' moves over '+state.day+' days.</p>'+(last?'<p>All twelve orders delivered. You earned '+medals.filter(x=>x===2).length+' gold stamps. Replay any order to improve it.</p>':''),[[last?'View all orders':'Next · '+orders[id+1].name,()=>last?menu():start(id+1)],['Play again',()=>start(id)]]);
+}
+function hint(){
+ if(state.finished)return result();
+ let route=[];
+ o.plan.forEach((m,i)=>{if(i&&i%2===0)route.push('*');route.push(m)});
+ while(route.filter(x=>x==='*').length<3)route.push('*');
+ const at=log.findIndex((m,k)=>m!==route[k]);
+ if(at!==-1)return dialog('Try another route','<p>One solution starts differently. Rewind to the first different move and see a suggestion?</p>',[['Rewind and show',()=>{replay(log.slice(0,at));hint()}],['Keep playing',()=>{}]]);
+ let m=route[log.length];
+ if(m==='*'){update();$('note').textContent='Harvest now. You can save a move by leaving soil bare.';return}
+ tool=m[0];guide=+m.slice(1);update();
+}
+$('menu').onclick=menu;
+$('exit').onclick=()=>panel.close();
+$('undo').onclick=undo;
+$('go').onclick=()=>act('*');
+$('hint').onclick=hint;
+$('help').onclick=()=>dialog('Field notes','<p><b>Fill every jar in three days.</b> Place up to two flowers or hives each morning, then harvest. You can harvest early to use fewer moves.</p><p>Each flower makes one matching jar <b>per adjacent hive</b> every day, including diagonals. The + number previews your next harvest. Stones block planting.</p><p>Stay within the move target for a gold stamp. Undo even after harvest. The light bulb suggests a winning move.</p><p>Keys 1–4 pick tools. Use arrows and Enter to plant, Space to harvest, Z to undo and H for a hint.</p>',[['Back to the field',()=>{}]]);
+$('sound').onclick=()=>{sound=!sound;pop(480);update()};
+canvas.addEventListener('pointerdown',event=>{
+ if(!event.isPrimary||event.button!==0)return;
+ event.preventDefault();focus=-1;
+ const rect=canvas.getBoundingClientRect();
+ const x=Math.floor(((event.clientX-rect.left)*525/rect.width-45)/87);
+ const y=Math.floor(((event.clientY-rect.top)*520/rect.height-90)/80);
+ if(x>=0&&x<5&&y>=0&&y<5)act(tool+(x+y*5));
+});
+document.addEventListener('keydown',e=>{
+ if(panel.open||e.altKey||e.ctrlKey||e.metaKey)return;
+ const k=e.key.toLowerCase();
+ if(k.startsWith('arrow')){
+  e.preventDefault();canvas.focus({preventScroll:true});
+  if(focus<0)focus=guide!==-1?guide:12;
+  else if(k==='arrowup'&&focus>4)focus-=5;
+  else if(k==='arrowdown'&&focus<20)focus+=5;
+  else if(k==='arrowleft'&&focus%5)focus--;
+  else if(k==='arrowright'&&focus%5!==4)focus++;
+  canvas.setAttribute('aria-label','Row '+(1+Math.floor(focus/5))+' column '+(focus%5+1)+', '+(names[state.board[focus]]||'soil'));
+  render();return;
+ }
+ if(e.repeat)return;
+ if(k==='enter'&&e.target.tagName==='BUTTON')return;
+ if(k==='enter'){if(focus<0)focus=guide>=0?guide:12;act(tool+focus)}
+ else if(k===' ')act('*');
+ else if(k==='h')hint();
+ else if(k==='z')undo();
+ else if(k==='escape')menu();
+ else if(/^[1-4]$/.test(k))choose(tools[+k-1]);
+ else return;
+ e.preventDefault();
+});
+update();
+if(state.finished)result();
+</script>
+</body>
+</html>
