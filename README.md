@@ -2,7 +2,7 @@
 
 [Play in a browser](https://og-honeyfield.tituspainework.workers.dev/) · [OG Games](https://oggames.orendrix.com/#game/honeyfield)
 
-Plant a flower garden, place hives and fill twelve honey orders over four seasons. Can you earn every gold stamp?
+Plan two growing seasons of twelve honey orders each. Use wells, catch the wind around your hives and shelter flowers from night frost.
 
 ## How to play
 

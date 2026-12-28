@@ -75,7 +75,7 @@ button.icon{width:36px;min-height:36px}.order h2{font-size:21px;margin:0 0 5px}#
 <link rel="manifest" href="/app.webmanifest">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<meta name="description" content="Plant a flower garden, place hives and fill twelve honey orders over four seasons. Can you earn every gold stamp?">
+<meta name="description" content="Plan two growing seasons of twelve honey orders each. Use wells, catch the wind around your hives and shelter flowers from night frost.">
 <link rel="author" href="https://og-honeyfield.tituspainework.workers.dev/source/">
 <script src="/install.js" defer></script>
 </head>
@@ -119,7 +119,7 @@ const symbols={
 };
 const icon=k=>'<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="'+symbols[k]+'"/></svg>';
 for(const id of ['menu','help','undo','hint','exit'])$(id).innerHTML=icon(id);
-const names={D:'Daisy',L:'Lavender',P:'Poppy',B:'Hive',X:'Stone'};
+const names={D:'Daisy',L:'Lavender',P:'Poppy',B:'Hive',X:'Stone',W:'Well'};
 const tools='DLPB', seasons=['Spring','Summer','Autumn','Winter'];
 // Title, established meadow, spare hives, order, one efficient planting plan.
 // Every pair of placements is followed by a harvest. A dash leaves a plot unused.
@@ -136,13 +136,32 @@ const orders=[
  ['Snowdrop lane','B7 P11 X12 X8 X16 L17 D3 X20',1,[6,7,5],'B13 L6 D18 P9 L14 D1'],
  ['The winter ball','D2 L10 P14 D22 X12 X6 X18 P7 L17',3,[4,10,14],'B11 B13 B8 D16 L3 P15'],
  ['Midnight market','P6 L8 D16 L18 X7 X17 X0 X24 D10 P14',3,[10,11,9],'B11 B13 B12 D15 P9 L19']
-].map(([name,base,hives,need,plan])=>({name,base:base.split(' '),hives,need,plan:plan.split(' ')}));
+,['The spring well','B6 W12 X0 X2',0,[8,6,2],'D7 L11 P5 D1'],
+ ['Blue stone','W6 W18 L11 D13 P17',2,[10,12,12],'B12 B16 D7 L19 P1'],
+ ['Twin springs','W2 W22 X12 B6 P17 D5',1,[8,8,8],'B18 L7 D1 P19 L23 D13'],
+ ['East wind','B11 D13 P9 X12 X16',1,[8,7,7],'B7 L8 P6 D2 L17','EEE'],
+ ['Headwinds','D7 L17 P11 X12 X1 X24',2,[6,5,5],'B13 B15 D16 P5 L8 D10','WEN'],
+ ['Tumbling leaves','B5 B19 X11 X13 D17 P7 L12',1,[3,6,6],'B2 L10 D14 P24 L18 D4','SNE'],
+ ['Late frost','B12 X2 X22',0,[2,2,2],'D7 L11 P7 D11 P11 L7','',true],
+ ['A short summer','B6 B8 B16 B18 X7 X17 X11 X13',0,[6,6,6],'P12 D2 L12 P22 D12 L2','',true],
+ ['Frost hollow','B11 B13 D7 X6 X8 W12',0,[8,9,8],'P17 L10 D17 L7 P7 L17','',true],
+ ['The waterwheel','B7 W12 P11 L13 D2 X8 X14',1,[7,14,14],'B17 D22 L16 P18 D6 L5','NWE'],
+ ['Ice harvest','W6 W18 B12 L7 P17 X3 X21',1,[8,6,10],'B16 D11 P11 L17 D11 P7','',true],
+ ['Lights of winter','B11 B13 W12 D17 P7 X2 X22',1,[12,8,12],'B16 L15 D17 P15 L7 P17','EWN',true]
+].map(([name,base,hives,need,plan,wind='',frost=false])=>({name,base:base.split(' '),hives,need,wind,frost,plan:plan.split(' ')}));
 const around=(a,b)=>a!==b&&Math.abs(a%5-b%5)<=1&&Math.abs(Math.floor(a/5)-Math.floor(b/5))<=1;
-function yieldOf(board){
+const water=(board,i)=>board.some((v,j)=>v==='W'&&around(i,j)&&(i%5===j%5||Math.abs(i-j)===1));
+function reach(hive,flower,day,o){
+ const direction=o.wind[day-1];
+ const dx=flower%5-hive%5,dy=Math.floor(flower/5)-Math.floor(hive/5);
+ return around(hive,flower)||(direction==='N'&&dy===-2&&Math.abs(dx)<=1)||(direction==='S'&&dy===2&&Math.abs(dx)<=1)||
+  (direction==='E'&&dx===2&&Math.abs(dy)<=1)||(direction==='W'&&dx===-2&&Math.abs(dy)<=1);
+}
+function yieldOf(board,day,o){
  const jars=[0,0,0];
  board.forEach((s,i)=>{if(s==='B')board.forEach((flower,k)=>{
   const ix=tools.indexOf(flower);
-  if(flower&&ix>=0&&ix<3&&around(i,k))jars[ix]++;
+  if(flower&&ix>=0&&ix<3&&reach(i,k,day,o))jars[ix]+=water(board,k)?2:1;
  })});
  return jars;
 }
@@ -154,10 +173,13 @@ function initial(o){
 function advance(o,s,m){
  if(s.finished)return false;
  if(m==='*'){
-  const more=yieldOf(s.board);s.honey=s.honey.map((v,i)=>v+more[i]);
+  const more=yieldOf(s.board,s.day,o);s.honey=s.honey.map((v,i)=>v+more[i]);
   s.won=s.honey.every((v,i)=>v>=o.need[i]);
   s.finished=s.won||s.day===3;
-  if(!s.finished){s.day++;s.moves=0}
+  if(!s.finished){
+   if(o.frost)s.board=s.board.map(v=>v&&'DLP'.includes(v)?'':v);
+   s.day++;s.moves=0
+  }
   return true;
  }
  if(typeof m!=='string'||!/^[DLPB]\d{1,2}$/.test(m))return false;
@@ -251,7 +273,12 @@ function bloom(x,y,k,s=1){
 function piece(k,x,y,scale=1){
  c.save();c.translate(x,y);c.scale(scale,scale);
  oval(0,23,30,8,'#5a39175c');
- if(k==='X'){
+ if(k==='W'){
+  oval(0,8,29,22,'#7e604f');oval(0,3,30,22,'#d4bf92');oval(0,2,24,17,'#395764');
+  oval(0,6,21,12,'#45b7d2');oval(3,2,14,3,'#92e9ea');
+  for(let a of [-1,1])box(20*a-2,-21,5,28,1,'#845335');
+  path([-29,-15,0,-34,29,-15],'#a73723');box(-28,-16,56,4,2,'#ee7851');
+ }else if(k==='X'){
   path([-28,12,-22,-7,-5,-18,14,-15,26,3,27,18,12,23,-23,20],'#606767');
   path([-28,12,-22,-7,-5,-18,9,-1,0,18,-21,19],'#92958a');
   path([-22,-7,-5,-18,14,-15,9,-1],'#c0c4b2');oval(14,18,14,6,'#6a943a');
@@ -280,7 +307,7 @@ function piece(k,x,y,scale=1){
 let season, flights=[];
 function render(){
  c=paint;c.setTransform(2,0,0,2,0,0);
- season=Math.floor(id/3);
+ season=Math.floor(id/3)%4;
  const field=['#a8c85d','#9ac454','#eab955','#d4e5d9'][season],
  hedge=['#4d923d','#417f44','#b76b25','#719e88'][season],
  light=['#94bf43','#80b943','#ec9132','#a7d1c5'][season];
@@ -321,7 +348,7 @@ function render(){
  for(let i=0;i<23;i++)bloom(i%2?16+random()*16:490+random()*25,110+random()*380,i%3?'D':'P',random()*.28+.18);
  for(let i=0;i<25;i++){
   const x=X(i),y=Y(i),s=state.board[i];
-  const linked=state.board.some((k,j)=>around(i,j)&&(tool==='B'?k&&k!=='B'&&k!=='X':k==='B'));
+  const linked=state.board.some((k,j)=>tool==='B'?k&&'DLP'.includes(k)&&reach(i,j,state.day,o):k==='B'&&reach(j,i,state.day,o));
   let glowing=!s&&linked&&state.moves<2;
   box(x-42,y-37,84,76,15,glowing?'#fff098':'#6e4828aa');
   box(x-39,y-34,78,69,13,shade(y-35,70,glowing?'#bc7c42':'#a96537',glowing?'#edb976':'#dd9c5e'));
@@ -331,6 +358,12 @@ function render(){
    oval(x-23+random()*48,b,3,2,'#603e263b');
   }
   if(s)piece(s,x,y);
+  if(!'BXW'.includes(s)||!s){
+   if(water(state.board,i)){
+    oval(x+25,y+18,12,11,'#187995');
+    c.fillStyle='white';c.font='bold 13px system-ui';c.textAlign='center';c.fillText('×2',x+25,y+22);
+   }
+  }
   if(i===focus||i===guide){
    c.strokeStyle=i===guide?'#fff':'#263e32';c.lineWidth=4;
    c.beginPath();c.roundRect(x-38,y-33,76,67,13);c.stroke();
@@ -340,7 +373,7 @@ function render(){
  flights=[];
  state.board.forEach((s,i)=>{
   if(s==='B'){
-   let flowers=state.board.map((k,j)=>k&&'DLP'.includes(k)&&around(i,j)?j:-1).filter(j=>j>=0);
+   let flowers=state.board.map((k,j)=>k&&'DLP'.includes(k)&&reach(i,j,state.day,o)?j:-1).filter(j=>j>=0);
    if(!flowers.length)flowers=[i];
    flowers.slice(0,4).forEach(j=>flights.push([i,j]));
   }
@@ -380,9 +413,9 @@ for(const k of tools){
  bloom(24,k==='L'?39:31,k,.8);
 }
 function update(){
- const more=yieldOf(state.board), left=2-state.moves;
+ const more=yieldOf(state.board,state.day,o), left=2-state.moves;
  $('sound').innerHTML=icon(sound?'sound':'muted');$('sound').setAttribute('aria-pressed',sound);
- $('season').textContent=seasons[Math.floor(id/3)]+'  /  Order '+(id+1)+' of 12';
+ $('season').textContent=seasons[Math.floor(id/3)%4]+'  /  Order '+(id+1)+' of 24';
  $('stamp').textContent='★ Gold in '+o.plan.length+' moves';
  $('contract').textContent=o.name;
  $('day').textContent='Day '+state.day+' of 3';
@@ -411,6 +444,14 @@ function update(){
  !id&&state.day===1&&more[0]&&!more[1]?'Pick lavender and plant beside the hive. Diagonals count.':
  tool==='B'?'Place a hive beside as many flowers as possible. Diagonals count.':
  'Tap a bright plot near a hive. Shared blooms give extra jars.';
+ if(id>=12){
+  const extras=[];
+  if(o.frost)extras.push('Frost clears flowers nightly');
+  if(o.wind)extras.push('Longer reach '+[...o.wind].map((k,j)=>(j+1===state.day?'[':'')+({N:'↑',E:'→',S:'↓',W:'←'})[k]+(j+1===state.day?']':'')).join(' '));
+  if(o.base.some(m=>m[0]==='W'))extras.push('Well plots yield ×2');
+  if(guide<0&&!state.finished)$('note').textContent=extras.join(' · ')+'.';
+  $('footer').textContent='The field notes explain year two weather and wells.';
+ }else $('footer').textContent='Each bloom serves every hive touching it, even diagonally.';
  render();save();
 }
 function choose(k){
@@ -462,7 +503,7 @@ function result(){
   return dialog('One more try?','<p>The order still needs '+missing.join(', ')+'. A flower between two hives makes two jars each day.</p>',[['Undo harvest',undo],['Restart order',()=>start(id)],['Show a winning move',()=>{start(id);hint()}]]);
  }
  const last=id===orders.length-1;
- dialog(last?'A year in bloom':'Order delivered','<div id="medal">'+(state.spent<=o.plan.length?'★ Gold stamp':'✓ Delivered')+'</div><p>'+o.name+' received '+o.need.reduce((a,b)=>a+b)+' jars. You made '+state.spent+' moves over '+state.day+' days.</p>'+(last?'<p>All twelve orders delivered. You earned '+medals.filter(x=>x===2).length+' gold stamps. Replay any order to improve it.</p>':''),[[last?'View all orders':'Next · '+orders[id+1].name,()=>last?menu():start(id+1)],['Play again',()=>start(id)]]);
+ dialog(last?'Two years in bloom':'Order delivered','<div id="medal">'+(state.spent<=o.plan.length?'★ Gold stamp':'✓ Delivered')+'</div><p>'+o.name+' received '+o.need.reduce((a,b)=>a+b)+' jars. You made '+state.spent+' moves over '+state.day+' days.</p>'+(last?'<p>All 24 orders delivered. You earned '+medals.filter(x=>x===2).length+' gold stamps. Replay any order to improve it.</p>':''),[[last?'View all orders':'Next · '+orders[id+1].name,()=>last?menu():start(id+1)],['Play again',()=>start(id)]]);
 }
 function hint(){
  if(state.finished)return result();
@@ -480,7 +521,7 @@ $('exit').onclick=()=>panel.close();
 $('undo').onclick=undo;
 $('go').onclick=()=>act('*');
 $('hint').onclick=hint;
-$('help').onclick=()=>dialog('Field notes','<p><b>Fill every jar in three days.</b> Place up to two flowers or hives each morning, then harvest. You can harvest early to use fewer moves.</p><p>Each flower makes one matching jar <b>per adjacent hive</b> every day, including diagonals. The + number previews your next harvest. Stones block planting.</p><p>Stay within the move target for a gold stamp. Undo even after harvest. The light bulb suggests a winning move.</p><p>Keys 1–4 pick tools. Use arrows and Enter to plant, Space to harvest, Z to undo and H for a hint.</p>',[['Back to the field',()=>{}]]);
+$('help').onclick=()=>dialog('Field notes','<p><b>Fill every jar in three days.</b> Place up to two flowers or hives each morning, then harvest. You can harvest early to use fewer moves.</p><p>Each flower makes one matching jar <b>per adjacent hive</b> every day, including diagonals. The + number previews your next harvest. Stones block planting.</p><p><b>Year two.</b> Flowers directly above, below or beside wells make double honey. A breeze adds the three plots two steps downwind to every hive’s reach. The bracketed arrow is today’s wind. On frosty orders all flowers disappear after each harvest. Replant the empty soil.</p><p>Stay within the move target for a gold stamp. Undo even after harvest. The light bulb suggests a winning move.</p><p>Keys 1–4 pick tools. Use arrows and Enter to plant, Space to harvest, Z to undo and H for a hint.</p>',[['Back to the field',()=>{}]]);
 $('sound').onclick=()=>{sound=!sound;pop(480);update()};
 canvas.addEventListener('pointerdown',event=>{
  if(!event.isPrimary||event.button!==0)return;
